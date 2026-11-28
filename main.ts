@@ -12,7 +12,7 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // The program is deterministic: same repository in, same bytes out.
 
-import { cpSync, existsSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -86,7 +86,12 @@ function auditScreenshots(shotsDir: string): string[] {
 
 // Start from an empty output directory so a stale file from an earlier run
 // can never leak into the hand-in and break the two-runs-identical rule.
-rmSync(outputDir, { recursive: true, force: true });
+// Clear the contents only, never the directory itself: in the grader the
+// output directory is a mount point, and removing a mount point fails.
+mkdirSync(outputDir, { recursive: true });
+for (const name of readdirSync(outputDir)) {
+  rmSync(join(outputDir, name), { recursive: true, force: true });
+}
 
 const appMeasure = auditApp(join(repoRoot, 'app'));
 const shotNames = auditScreenshots(join(repoRoot, 'screenshots'));
